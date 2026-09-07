@@ -18,6 +18,7 @@ interface Package {
   destinations: string;
   popular: boolean;
   features: string[];
+  pdfUrl?: string;
 }
 
 interface Testimonial {
@@ -29,6 +30,20 @@ interface Testimonial {
   image: string;
 }
 
+export interface SocialPost {
+  id: number;
+  image: string;
+  caption: string;
+  isVideo: boolean;
+}
+
+interface SocialAccount {
+  handle: string;
+  followersLabel: string;
+  profileUrl: string;
+  posts: SocialPost[];
+}
+
 interface ContentData {
   heroTitle: string;
   heroSubtitle: string;
@@ -37,11 +52,16 @@ interface ContentData {
   packages: Package[];
   testimonials: Testimonial[];
   whatsappNumber: string;
+  social: {
+    instagram: SocialAccount;
+    tiktok: SocialAccount;
+  };
 }
 
 interface ContentContextType {
   content: ContentData;
   updateContent: (newContent: Partial<ContentData>) => void;
+  saveToServer: (secret: string) => Promise<boolean>;
 }
 
 const defaultContent: ContentData = {
@@ -108,7 +128,8 @@ const defaultContent: ContentData = {
         'Desayunos',
         'City tour',
         'Playas del Caribe'
-      ]
+      ],
+      pdfUrl: ''
     },
     {
       id: 2,
@@ -123,7 +144,8 @@ const defaultContent: ContentData = {
         'Entrada a Machu Picchu',
         'Guía en español',
         'Traslados privados'
-      ]
+      ],
+      pdfUrl: ''
     },
     {
       id: 3,
@@ -138,7 +160,8 @@ const defaultContent: ContentData = {
         'Cristo Redentor',
         'Tour del Amazonas',
         'Playas de Río'
-      ]
+      ],
+      pdfUrl: ''
     }
   ],
   testimonials: [
@@ -167,7 +190,59 @@ const defaultContent: ContentData = {
       image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400'
     }
   ],
-  whatsappNumber: '573156060833'
+  whatsappNumber: '573156060833',
+  social: {
+    instagram: {
+      handle: '@travelfans',
+      followersLabel: '12K seguidores',
+      profileUrl: 'https://instagram.com/travelfans',
+      posts: [
+        {
+          id: 1,
+          image: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?w=400',
+          caption: 'Amaneceres inolvidables en Machu Picchu ✨',
+          isVideo: false
+        },
+        {
+          id: 2,
+          image: 'https://images.unsplash.com/photo-1583531352515-8884af319dc1?w=400',
+          caption: 'Colores de Cartagena 🌈',
+          isVideo: false
+        },
+        {
+          id: 3,
+          image: 'https://images.unsplash.com/photo-1518639192441-8fce0a366e2e?w=400',
+          caption: 'Río de Janeiro te espera 🏖️',
+          isVideo: true
+        }
+      ]
+    },
+    tiktok: {
+      handle: '@travelfans',
+      followersLabel: '8K seguidores',
+      profileUrl: 'https://tiktok.com/@travelfans',
+      posts: [
+        {
+          id: 1,
+          image: 'https://images.unsplash.com/photo-1598041543955-0d88c390f3b5?w=400',
+          caption: 'Panamá en 30 segundos 🎬',
+          isVideo: true
+        },
+        {
+          id: 2,
+          image: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?w=400',
+          caption: 'Tips para tu viaje a Cusco',
+          isVideo: true
+        },
+        {
+          id: 3,
+          image: 'https://images.unsplash.com/photo-1583531352515-8884af319dc1?w=400',
+          caption: 'Un día en Cartagena 🎥',
+          isVideo: true
+        }
+      ]
+    }
+  }
 };
 
 const ContentContext = createContext<ContentContextType | undefined>(undefined);
@@ -175,8 +250,29 @@ const ContentContext = createContext<ContentContextType | undefined>(undefined);
 export function ContentProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<ContentData>(() => {
     const saved = localStorage.getItem('travelfans_content');
-    return saved ? JSON.parse(saved) : defaultContent;
+    return saved ? { ...defaultContent, ...JSON.parse(saved) } : defaultContent;
   });
+
+  // Al cargar, intenta traer la versión guardada en el servidor (visible para
+  // todos los visitantes). Si no hay backend disponible (ej. desarrollo local
+  // sin `vercel dev`, o aún no configuraste la base de datos), simplemente se
+  // queda con lo que ya había en localStorage/valores por defecto.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/content')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && data.content) {
+          setContent({ ...defaultContent, ...data.content });
+        }
+      })
+      .catch(() => {
+        // Sin conexión al backend todavía; no pasa nada, seguimos con el local.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('travelfans_content', JSON.stringify(content));
@@ -186,8 +282,28 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setContent(prev => ({ ...prev, ...newContent }));
   };
 
+  // Publica el contenido actual al servidor para que TODOS los visitantes lo
+  // vean, no solo el navegador donde se editó. Requiere la contraseña de
+  // admin (se manda como token) y que ADMIN_API_SECRET esté configurado en
+  // Vercel con el mismo valor.
+  const saveToServer = async (secret: string): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/content', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${secret}`
+        },
+        body: JSON.stringify(content)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+
   return (
-    <ContentContext.Provider value={{ content, updateContent }}>
+    <ContentContext.Provider value={{ content, updateContent, saveToServer }}>
       {children}
     </ContentContext.Provider>
   );

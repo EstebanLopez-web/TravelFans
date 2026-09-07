@@ -44,8 +44,8 @@ export function Carousel({ children, options = {} }: CarouselProps) {
 
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8">
-      <div className="overflow-hidden -mx-4 sm:-mx-6 lg:-mx-8" ref={emblaRef}>
-        <div className="flex gap-4 md:gap-6 px-4 sm:px-6 lg:px-8">
+      <div className="overflow-hidden -mx-4 sm:-mx-6 lg:-mx-8 pt-8 pb-4" ref={emblaRef}>
+        <div className="flex gap-4 lg:gap-6 px-4 sm:px-6 lg:px-8">
           {children.map((child, index) => (
             <div key={index} className="flex-[0_0_calc((100%-1rem)/3)] min-w-0 sm:flex-[0_0_calc((100%-1rem)/3)] lg:flex-[0_0_calc((100%-1.5rem)/3)]">
               {child}

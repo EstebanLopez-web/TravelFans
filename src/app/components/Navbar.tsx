@@ -59,6 +59,12 @@ export function Navbar() {
             >
               Opiniones
             </button>
+            <button
+              onClick={() => scrollToSection('redes')}
+              className="text-gray-700 hover:text-[#c026d3] transition-colors"
+            >
+              Redes
+            </button>
             <a
               href={`https://wa.me/${content.whatsappNumber}?text=Hola!%20Quiero%20cotizar%20un%20viaje`}
               target="_blank"
@@ -105,6 +111,12 @@ export function Navbar() {
               className="block w-full text-left text-gray-700 hover:text-[#c026d3] py-2"
             >
               Opiniones
+            </button>
+            <button
+              onClick={() => scrollToSection('redes')}
+              className="block w-full text-left text-gray-700 hover:text-[#c026d3] py-2"
+            >
+              Redes
             </button>
             <a
               href={`https://wa.me/${content.whatsappNumber}?text=Hola!%20Quiero%20cotizar%20un%20viaje`}

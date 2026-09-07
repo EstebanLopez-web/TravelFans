@@ -1,13 +1,14 @@
 import { Facebook, Instagram, MessageCircle } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { LanguageSelector } from './LanguageSelector';
-import logo from '../../imports/Travelfans_logo.png';
+
+const logo = new URL('../../imports/Travelfans_logo.png', import.meta.url).href;
 
 export function Footer() {
   const { content } = useContent();
 
   return (
-    <footer className="bg-gradient-to-br from-[#1a1a2e] to-[#2d1b3d] text-white pt-16 pb-8">
+    <footer id="footer" className="bg-gradient-to-br from-[#1a1a2e] to-[#2d1b3d] text-white pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           <div>
@@ -207,6 +208,14 @@ export function Footer() {
                   className="text-gray-300 hover:text-[#a855f7] transition-colors"
                 >
                   Opiniones
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#redes"
+                  className="text-gray-300 hover:text-[#a855f7] transition-colors"
+                >
+                  Redes
                 </a>
               </li>
               <li>

@@ -1,4 +1,4 @@
-import { Check, Plane, Hotel, Camera, MessageCircle, Briefcase } from 'lucide-react';
+import { Check, Plane, Hotel, Camera, MessageCircle, Briefcase, FileText } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { Carousel } from './Carousel';
 
@@ -32,7 +32,7 @@ export function Packages() {
         </div>
 
         <div className="relative py-12 px-0">
-          <Carousel>
+          <Carousel options={{ loop: false }}>
           {content.packages.map((pkg) => {
             const Icon = iconMap[pkg.id] || Hotel;
             return (
@@ -77,19 +77,34 @@ export function Packages() {
                   ))}
                 </ul>
 
-                <a
-                  href={`https://wa.me/${content.whatsappNumber}?text=Hola!%20Quiero%20cotizar%20el%20paquete%20${pkg.name}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`w-full py-3 rounded-full font-semibold transition-all flex items-center justify-center gap-2 ${
-                    pkg.popular
-                      ? 'bg-gradient-to-r from-[#c026d3] to-[#a855f7] text-white hover:shadow-lg'
-                      : 'border-2 border-[#a855f7] text-[#a855f7] hover:bg-gradient-to-r hover:from-[#c026d3] hover:to-[#a855f7] hover:text-white'
-                  }`}
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Cotizar por WhatsApp
-                </a>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`https://wa.me/${content.whatsappNumber}?text=Hola!%20Quiero%20cotizar%20el%20paquete%20${pkg.name}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex-1 py-3 rounded-full font-semibold transition-all flex items-center justify-center gap-2 whitespace-nowrap ${
+                      pkg.popular
+                        ? 'bg-gradient-to-r from-[#c026d3] to-[#a855f7] text-white hover:shadow-lg'
+                        : 'border-2 border-[#a855f7] text-[#a855f7] hover:bg-gradient-to-r hover:from-[#c026d3] hover:to-[#a855f7] hover:text-white'
+                    }`}
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Cotizar por WhatsApp
+                  </a>
+
+                  {pkg.pdfUrl && (
+                    <a
+                      href={pkg.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Ver PDF del paquete"
+                      title="Ver PDF"
+                      className="flex-shrink-0 w-12 h-12 rounded-full transition-all flex items-center justify-center border-2 border-gray-300 text-gray-500 hover:border-[#a855f7] hover:text-[#a855f7]"
+                    >
+                      <FileText className="w-5 h-5" />
+                    </a>
+                  )}
+                </div>
                 </div>
               </div>
             );

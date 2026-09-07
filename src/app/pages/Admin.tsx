@@ -12,27 +12,30 @@ import {
   Plus,
   Trash2,
   Edit,
-  Phone
+  Phone,
+  Share2
 } from 'lucide-react';
 import logo from '../../imports/Travelfans_logo.png';
 import { ImageUpload } from '../components/ImageUpload';
-import { ImageResolutionGuide } from '../components/ImageResolutionGuide';
+import { PdfUpload } from '../components/PdfUpload';
 
 export function Admin() {
-  const { logout } = useAuth();
-  const { content, updateContent } = useContent();
+  const { logout, secret } = useAuth();
+  const { content, updateContent, saveToServer } = useContent();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('hero');
-  const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  const handleSave = async () => {
+    setSaveStatus('saving');
+    const ok = secret ? await saveToServer(secret) : false;
+    setSaveStatus(ok ? 'saved' : 'error');
+    setTimeout(() => setSaveStatus('idle'), 3000);
   };
 
   const updateDestination = (id: number, field: string, value: any) => {
@@ -71,6 +74,22 @@ export function Admin() {
     updateContent({ testimonials: updated });
   };
 
+  const updateSocialAccount = (platform: 'instagram' | 'tiktok', field: string, value: any) => {
+    updateContent({
+      social: {
+        ...content.social,
+        [platform]: { ...content.social[platform], [field]: value }
+      }
+    });
+  };
+
+  const updateSocialPost = (platform: 'instagram' | 'tiktok', id: number, field: string, value: any) => {
+    const updatedPosts = content.social[platform].posts.map(post =>
+      post.id === id ? { ...post, [field]: value } : post
+    );
+    updateSocialAccount(platform, 'posts', updatedPosts);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -87,9 +106,19 @@ export function Admin() {
               </h1>
             </div>
             <div className="flex items-center gap-2 md:gap-4">
-              {saved && (
+              {saveStatus === 'saving' && (
+                <span className="text-gray-500 text-xs md:text-sm font-medium">
+                  Guardando...
+                </span>
+              )}
+              {saveStatus === 'saved' && (
                 <span className="text-green-600 text-xs md:text-sm font-medium">
-                  ✓ Guardado
+                  ✓ Guardado y publicado
+                </span>
+              )}
+              {saveStatus === 'error' && (
+                <span className="text-red-600 text-xs md:text-sm font-medium" title="Revisa que el backend (Upstash + ADMIN_API_SECRET) esté configurado">
+                  ✕ No se pudo publicar
                 </span>
               )}
               <button
@@ -112,9 +141,6 @@ export function Admin() {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Image Resolution Guide */}
-        <ImageResolutionGuide />
-
         {/* Tabs */}
         <div className="bg-white rounded-lg shadow-sm mb-6 overflow-hidden">
           <div className="flex border-b overflow-x-auto scrollbar-hide">
@@ -123,6 +149,7 @@ export function Admin() {
               { id: 'destinations', label: 'Destinos', icon: Flag },
               { id: 'packages', label: 'Paquetes', icon: Package },
               { id: 'testimonials', label: 'Testimonios', icon: MessageSquare },
+              { id: 'social', label: 'Redes', icon: Share2 },
               { id: 'settings', label: 'Configuración', icon: Phone }
             ].map(tab => {
               const Icon = tab.icon;
@@ -357,7 +384,8 @@ export function Admin() {
                         duration: '5 días / 4 noches',
                         destinations: 'Destino',
                         popular: false,
-                        features: ['Característica 1', 'Característica 2', 'Característica 3']
+                        features: ['Característica 1', 'Característica 2', 'Característica 3'],
+                        pdfUrl: ''
                       };
                       updateContent({ packages: [...content.packages, newPkg] });
                     }}
@@ -434,6 +462,12 @@ export function Admin() {
                         className="w-full px-3 md:px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-[#a855f7] focus:outline-none text-sm md:text-base"
                       />
                     </div>
+
+                    <PdfUpload
+                      currentPdf={pkg.pdfUrl || ''}
+                      onPdfChange={(url) => updatePackage(pkg.id, 'pdfUrl', url)}
+                      label="PDF del itinerario (opcional)"
+                    />
                   </div>
                 </div>
               ))}
@@ -546,6 +580,100 @@ export function Admin() {
                   </div>
                 </div>
               ))}
+
+              <button
+                onClick={handleSave}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[#c026d3] to-[#a855f7] text-white rounded-lg hover:shadow-lg transition-all text-sm md:text-base"
+              >
+                <Save className="w-4 h-4 md:w-5 md:h-5" />
+                Guardar Cambios
+              </button>
+            </div>
+          )}
+
+          {/* Social Tab */}
+          {activeTab === 'social' && (
+            <div className="space-y-8 md:space-y-10">
+              <div>
+                <h2 className="text-xl md:text-2xl mb-1">Redes Sociales</h2>
+                <p className="text-sm text-gray-500">
+                  Actualiza manualmente las 3 publicaciones que se muestran en la sección "Síguenos en Redes" del sitio.
+                </p>
+              </div>
+
+              {(['instagram', 'tiktok'] as const).map((platform) => {
+                const account = content.social[platform];
+                const platformLabel = platform === 'instagram' ? 'Instagram' : 'TikTok';
+                return (
+                  <div key={platform} className="border-2 border-gray-200 rounded-lg p-4 md:p-6 space-y-4 md:space-y-6">
+                    <h3 className="text-lg md:text-xl">{platformLabel}</h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+                      <div>
+                        <label className="block text-gray-700 mb-2 text-xs md:text-sm">Usuario / handle</label>
+                        <input
+                          type="text"
+                          value={account.handle}
+                          onChange={(e) => updateSocialAccount(platform, 'handle', e.target.value)}
+                          className="w-full px-3 md:px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-[#a855f7] focus:outline-none text-sm md:text-base"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-700 mb-2 text-xs md:text-sm">Seguidores (texto libre)</label>
+                        <input
+                          type="text"
+                          value={account.followersLabel}
+                          onChange={(e) => updateSocialAccount(platform, 'followersLabel', e.target.value)}
+                          placeholder="Ej: 12K seguidores"
+                          className="w-full px-3 md:px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-[#a855f7] focus:outline-none text-sm md:text-base"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-700 mb-2 text-xs md:text-sm">Link al perfil</label>
+                        <input
+                          type="text"
+                          value={account.profileUrl}
+                          onChange={(e) => updateSocialAccount(platform, 'profileUrl', e.target.value)}
+                          placeholder={`https://${platform}.com/tu_usuario`}
+                          className="w-full px-3 md:px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-[#a855f7] focus:outline-none text-sm md:text-base"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {account.posts.map((post) => (
+                        <div key={post.id} className="border border-gray-200 rounded-lg p-3 space-y-3">
+                          <p className="text-xs text-gray-500">Publicación #{post.id}</p>
+                          <ImageUpload
+                            currentImage={post.image}
+                            onImageChange={(url) => updateSocialPost(platform, post.id, 'image', url)}
+                            label="Imagen / miniatura"
+                            recommendedResolution="600x600px"
+                            recommendedSize="2MB"
+                            maxFileSize={2 * 1024 * 1024}
+                          />
+                          <input
+                            type="text"
+                            value={post.caption}
+                            onChange={(e) => updateSocialPost(platform, post.id, 'caption', e.target.value)}
+                            placeholder="Descripción corta"
+                            className="w-full px-3 py-2 border-2 border-gray-200 rounded-lg focus:border-[#a855f7] focus:outline-none text-sm"
+                          />
+                          <label className="flex items-center gap-2 text-xs md:text-sm text-gray-600">
+                            <input
+                              type="checkbox"
+                              checked={post.isVideo}
+                              onChange={(e) => updateSocialPost(platform, post.id, 'isVideo', e.target.checked)}
+                              className="w-4 h-4 accent-[#a855f7]"
+                            />
+                            Es video / reel
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
 
               <button
                 onClick={handleSave}

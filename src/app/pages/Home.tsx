@@ -3,6 +3,8 @@ import { Hero } from '../components/Hero';
 import { Destinations } from '../components/Destinations';
 import { Packages } from '../components/Packages';
 import { Testimonials } from '../components/Testimonials';
+import { SocialShowcase } from '../components/SocialShowcase';
+import { CtaBanner } from '../components/CtaBanner';
 import { Footer } from '../components/Footer';
 import { WhatsAppFloat } from '../components/WhatsAppFloat';
 import { SideNav } from '../components/SideNav';
@@ -16,6 +18,8 @@ export function Home() {
       <Destinations />
       <Packages />
       <Testimonials />
+      <SocialShowcase />
+      <CtaBanner />
       <Footer />
       <WhatsAppFloat />
     </div>

@@ -1,24 +1,24 @@
-import { Home, Flag, Briefcase, Quote } from 'lucide-react';
+import { Home, Flag, Briefcase, Quote, Share2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export function SideNav() {
   const [activeSection, setActiveSection] = useState('inicio');
-  const [headerVisible, setHeaderVisible] = useState(true);
+  const [footerVisible, setFooterVisible] = useState(false);
 
   useEffect(() => {
-    const heroSection = document.getElementById('inicio');
-    if (!heroSection) return;
+    const footerSection = document.getElementById('footer');
+    if (!footerSection) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setHeaderVisible(entry.isIntersecting),
-      { threshold: 0 }
+      ([entry]) => setFooterVisible(entry.isIntersecting),
+      { threshold: 0, rootMargin: '0px 0px 15% 0px' }
     );
-    observer.observe(heroSection);
+    observer.observe(footerSection);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
     const handleScroll = () => {
-      const sections = ['inicio', 'destinos', 'paquetes', 'testimonios'];
+      const sections = ['inicio', 'destinos', 'paquetes', 'testimonios', 'redes'];
       const scrollPosition = window.scrollY + 200;
 
       for (const section of sections) {
@@ -42,7 +42,7 @@ export function SideNav() {
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      const offset = 80; // Offset para el navbar
+      const offset = 40; // Ajusta este valor según la altura de tu navbar u otros elementos fijos
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.pageYOffset - offset;
 
@@ -57,13 +57,16 @@ export function SideNav() {
     { id: 'inicio', icon: Home, label: 'Inicio' },
     { id: 'destinos', icon: Flag, label: 'Destinos' },
     { id: 'paquetes', icon: Briefcase, label: 'Paquetes' },
-    { id: 'testimonios', icon: Quote, label: 'Opiniones' }
+    { id: 'testimonios', icon: Quote, label: 'Opiniones' },
+    { id: 'redes', icon: Share2, label: 'Redes' }
   ];
 
-  if (headerVisible) return null;
+  // La navegación lateral permanece visible durante el hero y las secciones.
+  // Solo se oculta cuando el footer entra en el viewport.
+  if (footerVisible) return null;
 
   return (
-    <nav className="fixed left-4 top-1/2 -translate-y-1/2 z-40 hidden lg:block group/nav">
+    <nav className="fixed left-4 top-[calc(50%+2rem)] -translate-y-1/2 z-40 hidden lg:block group/nav">
       <div className="bg-white/95 backdrop-blur-sm rounded-xl shadow-lg p-2 border border-purple-100 transition-all duration-300">
         <div className="space-y-3">
           {navItems.map((item) => {
